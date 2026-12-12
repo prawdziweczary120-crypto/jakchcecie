@@ -30,16 +30,21 @@ if zatwierdz:
     except ValueError as blad:
         st.error(str(blad))
 
-# Dodatkowa funkcja: wyszukiwanie towaru (filtruje tylko widok, nie zmienia danych w pamięci)
+# Sekcja widoku magazynu z wyszukiwarką i filtrem braków
 st.subheader("Stan magazynu")
 szukaj = st.text_input("Wyszukaj towar", placeholder="Wpisz fragment nazwy, np. filtr...")
+tylko_braki = st.checkbox("Pokaż tylko niski stan (mniej niż 5 szt.)")
 
 df_widok = st.session_state["towary"]
+
 if szukaj.strip():
     df_widok = df_widok[
         df_widok["nazwa"].str.contains(
             szukaj.strip(), case=False, na=False, regex=False
         )
     ]
+
+if tylko_braki:
+    df_widok = df_widok[df_widok["liczba"] < 5]
 
 st.dataframe(df_widok, use_container_width=True, hide_index=True)
