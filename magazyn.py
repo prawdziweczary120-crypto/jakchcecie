@@ -33,10 +33,8 @@ def przyjecie(df: pd.DataFrame, nazwa: str, n: int) -> pd.DataFrame:
     maska = nowy_df["nazwa"] == nazwa
 
     if maska.any():
-        # Bezpieczna aktualizacja w pandas 3.x bez przypisań łańcuchowych
         nowy_df.loc[maska, "liczba"] = nowy_df.loc[maska, "liczba"] + n
     else:
-        # Dodanie nowego wiersza przez pd.concat
         nowy_wiersz = pd.DataFrame([{"nazwa": nazwa, "liczba": n}])
         nowy_df = pd.concat([nowy_df, nowy_wiersz], ignore_index=True)
 
@@ -63,6 +61,30 @@ def wydanie(df: pd.DataFrame, nazwa: str, n: int) -> pd.DataFrame:
             f"Za mało towaru '{nazwa}'. Na stanie: {aktualny_stan}, próba wydania: {n}."
         )
 
-    # Przy stanie 0 wiersz pozostaje w tabeli
     nowy_df.loc[maska, "liczba"] = aktualny_stan - n
     return nowy_df
+
+
+def inwentaryzacja(
+    df: pd.DataFrame, nazwa: str, stan_rzeczywisty: int
+) -> tuple[pd.DataFrame, int]:
+    """
+    Aktualizuje stan towaru do wartości policzonej na półce.
+    Zwraca krotkę: (nowy DataFrame, różnica inwentaryzacyjna).
+    Różnica < 0 oznacza niedobór, > 0 nadwyżkę, 0 zgodność.
+    """
+    nazwa = nazwa.strip()
+    if stan_rzeczywisty < 0:
+        raise ValueError("Stan rzeczywisty nie może być ujemny.")
+
+    nowy_df = df.copy()
+    maska = nowy_df["nazwa"] == nazwa
+
+    if not maska.any():
+        raise ValueError(f"Towar '{nazwa}' nie znajduje się w magazynie.")
+
+    stan_ksiegowy = int(nowy_df.loc[maska, "liczba"].iloc[0])
+    roznica = stan_rzeczywisty - stan_ksiegowy
+
+    nowy_df.loc[maska, "liczba"] = stan_rzeczywisty
+    return nowy_df, roznica
